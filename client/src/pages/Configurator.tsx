@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   AlertCircle
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/button";
