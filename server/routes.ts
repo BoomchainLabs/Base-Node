@@ -43,13 +43,14 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
-  // RPC Status Proxy
+  // RPC Status Proxy with Health Tracking
   app.get(api.rpc.status.path, async (req, res) => {
     const network = (req.query.network as string) || 'mainnet';
     const rpcUrl = network === 'mainnet' 
       ? 'https://mainnet.base.org' 
       : 'https://sepolia.base.org';
 
+    const startTime = Date.now();
     try {
       const response = await fetch(rpcUrl, {
         method: 'POST',
@@ -62,6 +63,8 @@ export async function registerRoutes(
         }),
       });
 
+      const latency = Date.now() - startTime;
+      
       if (!response.ok) {
         throw new Error(`RPC failed: ${response.statusText}`);
       }
@@ -73,22 +76,51 @@ export async function registerRoutes(
         throw new Error('No block data returned');
       }
 
-      res.json({
-        blockNumber: parseInt(block.number, 16).toString(),
-        gasPrice: '0', // Base uses EIP-1559 mostly, simple proxy for now
+      const blockNumber = parseInt(block.number, 16).toString();
+      const result = {
+        blockNumber,
+        gasPrice: '0',
         timestamp: new Date(parseInt(block.timestamp, 16) * 1000).toISOString(),
         network,
-      });
+        latency,
+        isHealthy: true,
+      };
+
+      // Background save health check
+      storage.saveHealthStatus({
+        network,
+        isHealthy: true,
+        blockNumber,
+        latency,
+      }).catch(console.error);
+
+      res.json(result);
     } catch (error) {
+      const latency = Date.now() - startTime;
       console.error('RPC Error:', error);
-      // Fallback/Simulation if RPC fails (good for dev)
-      res.json({
-        blockNumber: '12345678',
-        gasPrice: '100000000',
+      
+      storage.saveHealthStatus({
+        network,
+        isHealthy: false,
+        blockNumber: "0",
+        latency,
+      }).catch(console.error);
+
+      res.status(503).json({
+        blockNumber: '0',
+        gasPrice: '0',
         timestamp: new Date().toISOString(),
-        network: network + ' (Simulated - RPC Error)',
+        network,
+        latency,
+        isHealthy: false,
       });
     }
+  });
+
+  app.get(api.rpc.history.path, async (req, res) => {
+    const network = (req.query.network as string) || 'mainnet';
+    const history = await storage.getHealthHistory(network);
+    res.json(history);
   });
 
   // Seed Data
@@ -101,18 +133,11 @@ async function seedDatabase() {
   const configs = await storage.getConfigurations();
   if (configs.length === 0) {
     await storage.createConfiguration({
-      name: "My Base Mainnet Node",
+      name: "Default Base Mainnet",
       network: "mainnet",
       client: "geth",
       rpcPort: 8545,
       enginePort: 8551
-    });
-    await storage.createConfiguration({
-      name: "Testnet Experiment",
-      network: "sepolia",
-      client: "reth",
-      rpcPort: 9545,
-      enginePort: 9551
     });
   }
 }

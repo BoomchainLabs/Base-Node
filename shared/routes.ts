@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertConfigurationSchema, configurations } from './schema';
+import { insertConfigurationSchema, configurations, node_health_history } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -57,7 +57,17 @@ export const api = {
           gasPrice: z.string(),
           timestamp: z.string(),
           network: z.string(),
+          latency: z.number(),
+          isHealthy: z.boolean(),
         }),
+      },
+    },
+    history: {
+      method: 'GET' as const,
+      path: '/api/rpc/history' as const,
+      input: z.object({ network: z.enum(['mainnet', 'sepolia']) }).optional(),
+      responses: {
+        200: z.array(z.custom<typeof node_health_history.$inferSelect>()),
       },
     },
   },
