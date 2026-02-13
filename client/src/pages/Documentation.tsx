@@ -2,7 +2,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CodeBlock } from "@/components/CodeBlock";
-import { Info, AlertTriangle, CheckCircle, Terminal } from "lucide-react";
+import { Info, AlertTriangle, CheckCircle, Terminal, Box } from "lucide-react";
 
 function DocSection({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
   return (

@@ -14,7 +14,8 @@ import {
   ChevronRight, 
   ChevronLeft,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Download
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,16 @@ export default function Configurator() {
   const [generatedConfig, setGeneratedConfig] = useState<{ compose: string; env: string } | null>(null);
   const { toast } = useToast();
   const createConfig = useCreateConfiguration();
+
+  const downloadFile = (content: string, filename: string) => {
+    const element = document.createElement("a");
+    const file = new Blob([content], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = filename;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  };
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -161,7 +172,6 @@ volumes:
         <p className="text-muted-foreground">Follow the steps to generate your Base node configuration files.</p>
       </div>
 
-      {/* Steps Indicator */}
       <div className="flex justify-between items-center relative">
         <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-border -z-10" />
         {STEPS.map((s, i) => {
@@ -202,7 +212,7 @@ volumes:
                 <div className="space-y-6">
                   <h2 className="text-2xl font-semibold">Select Network</h2>
                   <RadioGroup 
-                    onValueChange={(val) => form.setValue("network", val)} 
+                    onValueChange={(val) => form.setValue("network", val as any)} 
                     defaultValue={watchAll.network}
                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                   >
@@ -338,11 +348,31 @@ volumes:
                   </div>
 
                   <Tabs defaultValue="compose" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="compose">docker-compose.yml</TabsTrigger>
-                      <TabsTrigger value="env">.env</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="compose" className="mt-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <TabsList className="grid w-72 grid-cols-2">
+                        <TabsTrigger value="compose">docker-compose.yml</TabsTrigger>
+                        <TabsTrigger value="env">.env</TabsTrigger>
+                      </TabsList>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="gap-2"
+                          onClick={() => downloadFile(generatedConfig.compose, "docker-compose.yml")}
+                        >
+                          <Download className="w-4 h-4" /> Download YAML
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="gap-2"
+                          onClick={() => downloadFile(generatedConfig.env, ".env")}
+                        >
+                          <Download className="w-4 h-4" /> Download ENV
+                        </Button>
+                      </div>
+                    </div>
+                    <TabsContent value="compose" className="mt-0">
                       <CodeBlock 
                         code={generatedConfig.compose} 
                         language="yaml" 

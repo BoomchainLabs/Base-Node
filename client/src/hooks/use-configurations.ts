@@ -8,7 +8,6 @@ export function useRpcStatus(network?: 'mainnet' | 'sepolia') {
   return useQuery({
     queryKey: [api.rpc.status.path, network],
     queryFn: async () => {
-      // Construct URL with query params if network is provided
       const url = network 
         ? `${api.rpc.status.path}?network=${network}`
         : api.rpc.status.path;
@@ -17,8 +16,24 @@ export function useRpcStatus(network?: 'mainnet' | 'sepolia') {
       if (!res.ok) throw new Error("Failed to fetch RPC status");
       return api.rpc.status.responses[200].parse(await res.json());
     },
-    // Refresh every 10 seconds for "live" feel
     refetchInterval: 10000, 
+  });
+}
+
+// RPC History Hook
+export function useRpcHistory(network?: 'mainnet' | 'sepolia') {
+  return useQuery({
+    queryKey: [api.rpc.history.path, network],
+    queryFn: async () => {
+      const url = network 
+        ? `${api.rpc.history.path}?network=${network}`
+        : api.rpc.history.path;
+        
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch RPC history");
+      return api.rpc.history.responses[200].parse(await res.json());
+    },
+    refetchInterval: 30000,
   });
 }
 
